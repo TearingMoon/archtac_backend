@@ -1,0 +1,35 @@
+{
+  "name": "archtac-api",
+  "version": "1.0.0",
+  "description": "REST API for managing users and troops",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "docs": "tsx scripts/generate-openapi.ts",
+    "dev": "npm run docs && node --env-file=.env --watch --import tsx src/index.ts",
+    "check": "npm run docs && tsc --noEmit",
+    "build": "npm run docs && tsc",
+    "start": "node --env-file=.env dist/index.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "express": "^5.2.1",
+    "jose": "^6.2.12",
+    "pg-promise": "^12.7.1"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.4",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "swagger-jsdoc": "^6.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
