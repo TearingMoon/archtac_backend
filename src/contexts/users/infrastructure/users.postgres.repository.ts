@@ -13,12 +13,7 @@ const PUBLIC_COLUMNS = "id, username, email, role, created_at";
 
 // The only columns an update may touch. Keys outside this list are ignored,
 // so the column names interpolated into the SQL are never user-controlled.
-const UPDATABLE_COLUMNS = [
-  "username",
-  "email",
-  "password",
-  "role",
-] as const;
+const UPDATABLE_COLUMNS = ["username", "email", "password", "role"] as const;
 
 export class UsersPostgresRepository implements UsersRepository {
   private db: IDatabase<unknown>;
@@ -27,6 +22,13 @@ export class UsersPostgresRepository implements UsersRepository {
     this.db = PostgresDatabaseSingleton.getDB();
   }
 
+  delete(id: string): Promise<boolean> {
+    return this.db.result(
+      "DELETE FROM users WHERE id=$1",
+      [id],
+      (r) => r.rowCount > 0,
+    );
+  }
   findAll(): Promise<PublicUser[]> {
     return this.db.any<PublicUser>(
       `SELECT ${PUBLIC_COLUMNS} FROM users ORDER BY created_at`,

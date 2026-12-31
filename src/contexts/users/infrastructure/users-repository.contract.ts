@@ -7,6 +7,7 @@ export type UserChanges = Partial<
 >;
 
 export interface UsersRepository {
+  delete(id: string): Promise<boolean>;
   findAll(): Promise<PublicUser[]>;
   findById(id: string): Promise<User | null>;
   findPublicById(id: string): Promise<PublicUser | null>;

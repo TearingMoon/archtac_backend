@@ -31,3 +31,6 @@ CREATE TABLE IF NOT EXISTS public.events (
  unit text NOT NULL,
  detail text NOT NULL
 );
+ALTER TABLE public.troops
+  ADD COLUMN IF NOT EXISTS affiliation text NOT NULL DEFAULT 'friendly'
+  CHECK (affiliation IN ('friendly','hostile','neutral','unknown'));

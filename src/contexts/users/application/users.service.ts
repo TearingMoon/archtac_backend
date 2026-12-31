@@ -8,6 +8,9 @@ import type {
 export class UsersService {
   constructor(private usersRepository: UsersRepository) {}
 
+  delete(id: string) {
+    return this.usersRepository.delete(id);
+  }
   findAll(): Promise<PublicUser[]> {
     return this.usersRepository.findAll();
   }
@@ -32,7 +35,11 @@ export class UsersService {
     return this.usersRepository.update(id, changes);
   }
 
-  setRefreshToken(userId: string, hash: string, expiresAt: Date): Promise<void> {
+  setRefreshToken(
+    userId: string,
+    hash: string,
+    expiresAt: Date,
+  ): Promise<void> {
     return this.usersRepository.setRefreshToken(userId, hash, expiresAt);
   }
 

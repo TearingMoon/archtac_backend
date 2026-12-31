@@ -1,9 +1,6 @@
 import { Router } from "express";
 import type { TroopController } from "../contexts/troops/application/troop.controller.js";
-import {
-  adminAuthMiddleware,
-  visitorOrAdminAuthMiddleware,
-} from "../middlewares/auth.middleware.js";
+import { visitorOrAdminAuthMiddleware } from "../middlewares/auth.middleware.js";
 
 /**
  * @openapi
@@ -27,6 +24,10 @@ import {
  *           properties:
  *             x: { type: number, minimum: -180, maximum: 180 }
  *             y: { type: number, minimum: -85.0511, maximum: 85.0511 }
+ *         affiliation:
+ *           type: string
+ *           enum: [friendly, hostile, neutral, unknown]
+ *           default: friendly
  *         status:
  *           type: integer
  *           minimum: 0
@@ -104,7 +105,7 @@ export function troopRoutes(controller: TroopController) {
    *   post:
    *     tags: [Troops]
    *     summary: Create a troop
-   *     description: Requires an admin token.
+   *     description: Requires an authenticated operator.
    *     security:
    *       - bearerAuth: []
    *     requestBody:
@@ -128,10 +129,8 @@ export function troopRoutes(controller: TroopController) {
    *               $ref: '#/components/schemas/Error'
    *       401:
    *         $ref: '#/components/responses/Unauthorized'
-   *       403:
-   *         $ref: '#/components/responses/Forbidden'
    */
-  router.post("/", adminAuthMiddleware, (req, res) =>
+  router.post("/", visitorOrAdminAuthMiddleware, (req, res) =>
     controller.create(req, res),
   );
 
@@ -141,7 +140,7 @@ export function troopRoutes(controller: TroopController) {
    *   put:
    *     tags: [Troops]
    *     summary: Replace a troop
-   *     description: Requires an admin token.
+   *     description: Requires an authenticated operator.
    *     security:
    *       - bearerAuth: []
    *     parameters:
@@ -167,12 +166,10 @@ export function troopRoutes(controller: TroopController) {
    *               $ref: '#/components/schemas/Error'
    *       401:
    *         $ref: '#/components/responses/Unauthorized'
-   *       403:
-   *         $ref: '#/components/responses/Forbidden'
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.put("/:id", adminAuthMiddleware, (req, res) =>
+  router.put("/:id", visitorOrAdminAuthMiddleware, (req, res) =>
     controller.update(req, res),
   );
 
@@ -182,7 +179,7 @@ export function troopRoutes(controller: TroopController) {
    *   delete:
    *     tags: [Troops]
    *     summary: Delete a troop
-   *     description: Requires an admin token.
+   *     description: Requires an authenticated operator.
    *     security:
    *       - bearerAuth: []
    *     parameters:
@@ -192,12 +189,10 @@ export function troopRoutes(controller: TroopController) {
    *         description: Troop deleted
    *       401:
    *         $ref: '#/components/responses/Unauthorized'
-   *       403:
-   *         $ref: '#/components/responses/Forbidden'
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.delete("/:id", adminAuthMiddleware, (req, res) =>
+  router.delete("/:id", visitorOrAdminAuthMiddleware, (req, res) =>
     controller.delete(req, res),
   );
 

@@ -1,3 +1,4 @@
+import { isAffiliation } from "../domain/troop.entity.js";
 import type { Request, Response } from "express";
 import type { Coordinates, Troop } from "../domain/troop.entity.js";
 import type { TroopService } from "./troop.service.js";
@@ -6,9 +7,10 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseTroop(body: Record<string, unknown>): Omit<Troop, "id"> | null {
-  const { name, type, color, status = 0 } = body;
+  const { name, type, color, status = 0, affiliation = "friendly" } = body;
   const coordinates = body.coordinates as Coordinates;
   if (
+    !isAffiliation(affiliation) ||
     !coordinates ||
     !Number.isFinite(coordinates.x) ||
     Math.abs(coordinates.x) > 180 ||
@@ -36,6 +38,7 @@ function parseTroop(body: Record<string, unknown>): Omit<Troop, "id"> | null {
   return {
     coordinates: { x: coordinates.x, y: coordinates.y },
     status,
+    affiliation,
     name: name.trim(),
     type: type.trim(),
     color: color.trim(),
@@ -67,16 +70,20 @@ export class TroopController {
   async create(req: Request, res: Response) {
     const troopFields = parseTroop(req.body ?? {});
     if (!troopFields) {
-      res
-        .status(400)
-        .json({ message: "Invalid coordinates, status, name, type or color" });
+      res.status(400).json({
+        message:
+          "Invalid affiliation, coordinates, status, name, type or color",
+      });
       return;
     }
 
-    const troop = await this.troopService.create({
-      id: crypto.randomUUID(),
-      ...troopFields,
-    });
+    const troop = await this.troopService.create(
+      {
+        id: crypto.randomUUID(),
+        ...troopFields,
+      },
+      res.locals.jwtPayload.username,
+    );
     res.status(201).json(troop);
   }
 
@@ -86,9 +93,10 @@ export class TroopController {
 
     const troopFields = parseTroop(req.body ?? {});
     if (!troopFields) {
-      res
-        .status(400)
-        .json({ message: "Invalid coordinates, status, name, type or color" });
+      res.status(400).json({
+        message:
+          "Invalid affiliation, coordinates, status, name, type or color",
+      });
       return;
     }
 
@@ -108,7 +116,7 @@ export class TroopController {
     const id = this.readId(req, res);
     if (!id) return;
 
-    if (!(await this.troopService.delete(id))) {
+    if (!(await this.troopService.delete(id, res.locals.jwtPayload.username))) {
       res.status(404).json({ message: "Troop not found" });
       return;
     }

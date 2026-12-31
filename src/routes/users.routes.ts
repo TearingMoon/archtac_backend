@@ -215,5 +215,23 @@ export function usersRoutes(usersController: UsersController) {
     usersController.updateUser(req, res),
   );
 
+  /**
+   * @openapi
+   * /users/{id}:
+   *   delete:
+   *     tags: [Users]
+   *     summary: Delete another operator
+   *     security: [{bearerAuth: []}]
+   *     parameters:
+   *       - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+   *     responses:
+   *       204: {description: Deleted}
+   *       400: {description: Invalid id or own account}
+   *       403: {description: Administrator required}
+   *       404: {description: Operator not found}
+   */
+  router.delete("/:id", adminAuthMiddleware, (req, res) =>
+    usersController.deleteUser(req, res),
+  );
   return router;
 }

@@ -2,6 +2,8 @@ import type { Repository } from "../../shared/infrastructure/repository.contract
 import type { Troop } from "../domain/troop.entity.js";
 
 interface TroopRepository extends Repository<Troop> {
+  create(entity: Troop, operator?: string): Promise<Troop>;
+  delete(id: string, operator?: string): Promise<boolean>;
   events(): Promise<unknown[]>;
   update(
     id: string,
@@ -20,8 +22,8 @@ export class TroopService {
     return this.troopRepository.findById(id);
   }
 
-  create(entity: Troop): Promise<Troop> {
-    return this.troopRepository.create(entity);
+  create(entity: Troop, operator: string): Promise<Troop> {
+    return this.troopRepository.create(entity, operator);
   }
 
   events() {
@@ -35,7 +37,7 @@ export class TroopService {
     return this.troopRepository.update(id, entity, operator);
   }
 
-  delete(id: string): Promise<boolean> {
-    return this.troopRepository.delete(id);
+  delete(id: string, operator: string): Promise<boolean> {
+    return this.troopRepository.delete(id, operator);
   }
 }

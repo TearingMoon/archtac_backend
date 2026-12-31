@@ -330,6 +330,19 @@ export class UsersController {
     }
   }
 
+  async deleteUser(req: Request, res: Response) {
+    const id = this.parseId(req, res);
+    if (!id) return;
+    if (res.locals.jwtPayload.sub === id) {
+      res.status(400).json({ message: "You cannot delete your own account" });
+      return;
+    }
+    if (!(await this.usersService.delete(id))) {
+      res.status(404).json({ message: "User not found" });
+      return;
+    }
+    res.status(204).end();
+  }
   private parseId(req: Request, res: Response): string | null {
     const id = req.params.id;
 
@@ -338,7 +351,7 @@ export class UsersController {
       return null;
     }
 
-    return id;
+    return id.toLowerCase();
   }
 
   private async insertUser(

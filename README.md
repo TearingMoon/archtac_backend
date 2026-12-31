@@ -48,9 +48,13 @@ Apply [migration 004](migrations/004_operations.sql) to existing databases after
 
 ## Angular development
 
-Run `npm start` inside the sibling `archtac_frontend` directory. Angular proxies `/api/**` to `http://127.0.0.1:3000` and removes the prefix. Restart Angular after changing proxy settings. Production needs an equivalent reverse proxy. Access tokens last 15 minutes. Logout revokes the refresh token. Existing access tokens remain valid until expiry.
+Run `npm start` inside the sibling `archtac_frontend` directory. Angular proxies `/api/**` to `http://127.0.0.1:3000` and removes the prefix. Restart Angular after changing proxy settings. Production needs an equivalent reverse proxy. Access tokens last 15 minutes. Logout revokes the refresh token. The API also checks the current account and role for protected requests.
 
 For subsequent starts, keep the existing `.env`, run `docker compose up -d --wait postgres`, then `npm run dev`. The PostgreSQL volume persists across restarts.
+
+Apply [migration 005](migrations/005_affiliation.sql) after 004, then [migration 006](migrations/006_expand_affiliation.sql) on existing installations. All signed-in operators (visitor and admin) can manage units. The affiliation field accepts friendly (default), hostile, neutral or unknown. Only admins manage accounts. The API rejects deleting or demoting your own account.
+
+Run `node --env-file=.env scripts/check-operators.mjs` against the local Compose database and running API to check permissions with temporary fixtures.
 
 ## API
 
@@ -66,12 +70,13 @@ All request and response bodies use JSON. Authenticated routes require `Authoriz
 | `GET` | `/users/:id` | Admin | Get a user |
 | `POST` | `/users` | Admin | Create a user; optional `role` is `visitor` or `admin` |
 | `PATCH` | `/users/:id` | Admin | Update `username`, `password`, `email` or `role` |
+| `DELETE` | `/users/:id` | Admin | Delete another account |
 | `GET` | `/troops` | Signed in | List troops |
 | `GET` | `/troops/events` | Signed in | Latest 200 edits |
 | `GET` | `/troops/:id` | Signed in | Get a troop |
-| `POST` | `/troops` | Admin | Create a troop |
-| `PUT` | `/troops/:id` | Admin | Replace a troop |
-| `DELETE` | `/troops/:id` | Admin | Delete a troop |
+| `POST` | `/troops` | Signed in | Create a troop |
+| `PUT` | `/troops/:id` | Signed in | Replace a troop |
+| `DELETE` | `/troops/:id` | Signed in | Delete a troop |
 | `GET` | `/health` | Public | Health check |
 | `GET` | `/docs` | Public | OpenAPI documentation |
 
@@ -81,6 +86,7 @@ Example troop payload:
 {
   "coordinates": { "x": -3.7038, "y": 40.4168 },
   "status": 0,
+  "affiliation": "friendly",
   "name": "Alpha",
   "type": "infantry",
   "color": "#d84a4a"
