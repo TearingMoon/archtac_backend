@@ -27,5 +27,5 @@ export function errorMiddleware(
   }
 
   console.error(err instanceof Error ? err.stack : err);
-  res.status(500).json({ error: message });
+  res.status(500).json({ error: "Internal server error" });
 }

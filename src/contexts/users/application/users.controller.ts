@@ -60,7 +60,9 @@ function normalizeEmail(email: string): string | null {
 }
 
 // Validation shared by public sign-up and admin creation.
-function validateNewUser(body: Record<string, unknown>): Validation<NewUserFields> {
+function validateNewUser(
+  body: Record<string, unknown>,
+): Validation<NewUserFields> {
   const { username, password, email } = body;
 
   if (!username || !password || !email) {
@@ -77,6 +79,10 @@ function validateNewUser(body: Record<string, unknown>): Validation<NewUserField
     return { error: "Username, password and email must be strings" };
   }
 
+  if (password.length < 6 || Buffer.byteLength(password) > 72)
+    return {
+      error: "Password must have at least 6 characters and at most 72 bytes",
+    };
   const normalizedEmail = normalizeEmail(email);
 
   if (!normalizedEmail) {
@@ -140,7 +146,13 @@ export class UsersController {
   async login(req: Request, res: Response) {
     const { username, password } = req.body ?? {};
 
-    if (!username || !password) {
+    if (
+      typeof username !== "string" ||
+      typeof password !== "string" ||
+      !username.trim() ||
+      !password ||
+      Buffer.byteLength(password) > 72
+    ) {
       res.status(400).json({ message: "Username and password are required" });
       return;
     }
@@ -289,6 +301,13 @@ export class UsersController {
     }
 
     if (changes.password) {
+      if (
+        changes.password.length < 6 ||
+        Buffer.byteLength(changes.password) > 72
+      ) {
+        res.status(400).json({ message: "Invalid password length" });
+        return;
+      }
       changes.password = await hash(changes.password, BCRYPT_ROUNDS);
     }
 

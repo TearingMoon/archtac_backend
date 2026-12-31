@@ -1,6 +1,9 @@
 import { Router } from "express";
 import type { TroopController } from "../contexts/troops/application/troop.controller.js";
-import { adminAuthMiddleware } from "../middlewares/auth.middleware.js";
+import {
+  adminAuthMiddleware,
+  visitorOrAdminAuthMiddleware,
+} from "../middlewares/auth.middleware.js";
 
 /**
  * @openapi
@@ -19,9 +22,16 @@ import { adminAuthMiddleware } from "../middlewares/auth.middleware.js";
  *       required: [coordinates, name, type, color]
  *       properties:
  *         coordinates:
- *           oneOf:
- *             - type: object
- *             - type: array
+ *           type: object
+ *           required: [x,y]
+ *           properties:
+ *             x: { type: number, minimum: -180, maximum: 180 }
+ *             y: { type: number, minimum: -85.0511, maximum: 85.0511 }
+ *         status:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 3
+
  *         name:
  *           type: string
  *         type:
@@ -31,11 +41,24 @@ import { adminAuthMiddleware } from "../middlewares/auth.middleware.js";
  */
 export function troopRoutes(controller: TroopController) {
   const router = Router();
+  /**
+   * @openapi
+   * /troops/events:
+   *   get:
+   *     security: [{bearerAuth: []}]
+   *     responses:
+   *       200:
+   *         description: Latest 200 unit changes
+   */
+  router.get("/events", visitorOrAdminAuthMiddleware, (req, res) =>
+    controller.events(req, res),
+  );
 
   /**
    * @openapi
    * /troops:
    *   get:
+   *     security: [{bearerAuth: []}]
    *     tags: [Troops]
    *     summary: List troops
    *     responses:
@@ -48,12 +71,15 @@ export function troopRoutes(controller: TroopController) {
    *               items:
    *                 $ref: '#/components/schemas/Troop'
    */
-  router.get("/", (req, res) => controller.getAll(req, res));
+  router.get("/", visitorOrAdminAuthMiddleware, (req, res) =>
+    controller.getAll(req, res),
+  );
 
   /**
    * @openapi
    * /troops/{id}:
    *   get:
+   *     security: [{bearerAuth: []}]
    *     tags: [Troops]
    *     summary: Get a troop
    *     parameters:
@@ -68,7 +94,9 @@ export function troopRoutes(controller: TroopController) {
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.get("/:id", (req, res) => controller.getById(req, res));
+  router.get("/:id", visitorOrAdminAuthMiddleware, (req, res) =>
+    controller.getById(req, res),
+  );
 
   /**
    * @openapi
@@ -103,7 +131,9 @@ export function troopRoutes(controller: TroopController) {
    *       403:
    *         $ref: '#/components/responses/Forbidden'
    */
-  router.post("/", adminAuthMiddleware, (req, res) => controller.create(req, res));
+  router.post("/", adminAuthMiddleware, (req, res) =>
+    controller.create(req, res),
+  );
 
   /**
    * @openapi
@@ -142,7 +172,9 @@ export function troopRoutes(controller: TroopController) {
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.put("/:id", adminAuthMiddleware, (req, res) => controller.update(req, res));
+  router.put("/:id", adminAuthMiddleware, (req, res) =>
+    controller.update(req, res),
+  );
 
   /**
    * @openapi
@@ -165,7 +197,9 @@ export function troopRoutes(controller: TroopController) {
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.delete("/:id", adminAuthMiddleware, (req, res) => controller.delete(req, res));
+  router.delete("/:id", adminAuthMiddleware, (req, res) =>
+    controller.delete(req, res),
+  );
 
   return router;
 }

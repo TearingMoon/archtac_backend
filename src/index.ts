@@ -29,7 +29,7 @@ createApp(app, troopController, usersController);
 // On Vercel the exported app is wrapped in a serverless function,
 // so only open a port when running locally.
 if (!process.env.VERCEL) {
-  app.listen(port, () =>
+  app.listen(port, "127.0.0.1", () =>
     console.log(`API listening on http://localhost:${port}`),
   );
 }

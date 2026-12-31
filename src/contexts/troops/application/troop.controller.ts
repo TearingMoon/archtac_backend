@@ -6,7 +6,20 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseTroop(body: Record<string, unknown>): Omit<Troop, "id"> | null {
-  const { coordinates, name, type, color } = body;
+  const { name, type, color, status = 0 } = body;
+  const coordinates = body.coordinates as Coordinates;
+  if (
+    !coordinates ||
+    !Number.isFinite(coordinates.x) ||
+    Math.abs(coordinates.x) > 180 ||
+    !Number.isFinite(coordinates.y) ||
+    Math.abs(coordinates.y) > 85.0511 ||
+    typeof status !== "number" ||
+    !Number.isInteger(status) ||
+    status < 0 ||
+    status > 3
+  )
+    return null;
   if (
     coordinates === null ||
     typeof coordinates !== "object" ||
@@ -21,7 +34,8 @@ function parseTroop(body: Record<string, unknown>): Omit<Troop, "id"> | null {
   }
 
   return {
-    coordinates: coordinates as Coordinates,
+    coordinates: { x: coordinates.x, y: coordinates.y },
+    status,
     name: name.trim(),
     type: type.trim(),
     color: color.trim(),
@@ -31,6 +45,9 @@ function parseTroop(body: Record<string, unknown>): Omit<Troop, "id"> | null {
 export class TroopController {
   constructor(private troopService: TroopService) {}
 
+  async events(_req: Request, res: Response) {
+    res.json(await this.troopService.events());
+  }
   async getAll(_req: Request, res: Response) {
     res.status(200).json(await this.troopService.findAll());
   }
@@ -50,7 +67,9 @@ export class TroopController {
   async create(req: Request, res: Response) {
     const troopFields = parseTroop(req.body ?? {});
     if (!troopFields) {
-      res.status(400).json({ message: "Coordinates, name, type and color are required" });
+      res
+        .status(400)
+        .json({ message: "Invalid coordinates, status, name, type or color" });
       return;
     }
 
@@ -67,11 +86,17 @@ export class TroopController {
 
     const troopFields = parseTroop(req.body ?? {});
     if (!troopFields) {
-      res.status(400).json({ message: "Coordinates, name, type and color are required" });
+      res
+        .status(400)
+        .json({ message: "Invalid coordinates, status, name, type or color" });
       return;
     }
 
-    const troop = await this.troopService.update(id, troopFields);
+    const troop = await this.troopService.update(
+      id,
+      troopFields,
+      res.locals.jwtPayload.username,
+    );
     if (!troop) {
       res.status(404).json({ message: "Troop not found" });
       return;

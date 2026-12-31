@@ -13,13 +13,14 @@ REST API for users and troops, built with Node.js, TypeScript, Express and Postg
 npm ci
 cp .env.example .env
 # PowerShell: Copy-Item .env.example .env
+node -e "require('node:fs').appendFileSync('.env', '\nJWT_SECRET='+require('node:crypto').randomBytes(32).toString('hex')+'\n')"
 docker compose up -d
 npm run dev
 ```
 
 The API listens at `http://localhost:3000`. PostgreSQL is available only on localhost at port `5432`. The Compose database runs `db-schema.sql` and `scripts/seed.sql` when its data volume is first created.
 
-Sample troops are available from `GET /troops`. A local admin account is seeded for testing:
+After login, sample troops are available from `GET /troops`. A local admin account is seeded for testing:
 
 - Username: `admin`
 - Password: `dev-admin-123`
@@ -39,13 +40,21 @@ For a hosted PostgreSQL service, replace `DATABASE_URI` with its connection stri
 ## Data model
 
 - `users`: `username`, `password`, `email`, `role`. The API hashes passwords and never returns hashes. Signup always assigns the `visitor` role; only an admin can create users with another role. IDs, creation timestamps and refresh-token storage are internal fields.
-- `troops`: `coordinates` (JSON object or array), `name`, `type`, `color`. The database stores coordinates as `jsonb`.
+- `troops`: `coordinates` (`x` longitude ±180, `y` latitude ±85.0511), `status` (0 operational, 1 moving, 2 alert, 3 inactive), `name`, `type`, `color`. The database stores coordinates as `jsonb`.
 
 A clean database schema is in [`db-schema.sql`](db-schema.sql). To update a database created with the previous version, apply [`migrations/003_switch_to_troops.sql`](migrations/003_switch_to_troops.sql) after the earlier user migrations. It removes the obsolete `users.name` column and creates `troops`; it leaves any old `lost_objects` table untouched, but the API no longer exposes it.
 
+Apply [migration 004](migrations/004_operations.sql) to existing databases after 003. Existing pixel coordinates must be converted manually. The migration does not guess geographic positions. Fresh installations include these changes.
+
+## Angular development
+
+Run `npm start` inside the sibling `archtac_frontend` directory. Angular proxies `/api/**` to `http://127.0.0.1:3000` and removes the prefix. Restart Angular after changing proxy settings. Production needs an equivalent reverse proxy. Access tokens last 15 minutes. Logout revokes the refresh token. Existing access tokens remain valid until expiry.
+
+For subsequent starts, keep the existing `.env`, run `docker compose up -d --wait postgres`, then `npm run dev`. The PostgreSQL volume persists across restarts.
+
 ## API
 
-All request and response bodies use JSON. Admin routes require `Authorization: Bearer <token>`.
+All request and response bodies use JSON. Authenticated routes require `Authorization: Bearer <token>`.
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
@@ -57,8 +66,9 @@ All request and response bodies use JSON. Admin routes require `Authorization: B
 | `GET` | `/users/:id` | Admin | Get a user |
 | `POST` | `/users` | Admin | Create a user; optional `role` is `visitor` or `admin` |
 | `PATCH` | `/users/:id` | Admin | Update `username`, `password`, `email` or `role` |
-| `GET` | `/troops` | Public | List troops |
-| `GET` | `/troops/:id` | Public | Get a troop |
+| `GET` | `/troops` | Signed in | List troops |
+| `GET` | `/troops/events` | Signed in | Latest 200 edits |
+| `GET` | `/troops/:id` | Signed in | Get a troop |
 | `POST` | `/troops` | Admin | Create a troop |
 | `PUT` | `/troops/:id` | Admin | Replace a troop |
 | `DELETE` | `/troops/:id` | Admin | Delete a troop |
@@ -69,7 +79,8 @@ Example troop payload:
 
 ```json
 {
-  "coordinates": { "x": 120, "y": 85 },
+  "coordinates": { "x": -3.7038, "y": 40.4168 },
+  "status": 0,
   "name": "Alpha",
   "type": "infantry",
   "color": "#d84a4a"
